@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { User } = require('../../models');
-const { pesanError, validasiDiriPasien, validasiUsername } = require('../helpers');
+const { pesanError, validasiDiriPasien, validasiDemografi, validasiUsername } = require('../helpers');
 const { buatAkunPasien, buatPasswordAwal } = require('../../services/akunPasien');
 
 const ROLE_STAF = ['admin', 'dokter'];
@@ -21,17 +21,16 @@ exports.index = async (req, res, next) => {
 };
 
 exports.create = (req, res) => {
-  res.render('admin/user/form', { title: 'Tambah Akun', item: { role: 'dokter' }, action: '/admin/user' });
+  res.render('admin/user/form', { title: 'Tambah Akun', item: { role: 'pasien' }, action: '/admin/user' });
 };
 
 // Admin/dokter: username dan password diisi admin.
 // Pasien: ID pasien menjadi username, kata sandi awal dibuat acak dan wajib diganti saat login pertama.
 exports.store = async (req, res) => {
   const nama = (req.body.nama || '').trim();
-  const { role } = req.body;
+  const { role, jenisKelamin, tanggalLahir } = req.body;
 
   if (role === 'pasien') {
-    const { jenisKelamin, tanggalLahir } = req.body;
     const errors = validasiDiriPasien({ nama, jenisKelamin, tanggalLahir });
     if (errors.length) {
       req.flash('error', errors.join(' '));
@@ -60,12 +59,15 @@ exports.store = async (req, res) => {
     errors.push('Lengkapi semua kolom (password minimal 6 karakter).');
   }
   if (username) errors.push(...validasiUsername(username));
+  if (role === 'dokter') errors.push(...validasiDemografi({ jenisKelamin, tanggalLahir }));
   if (errors.length) {
     req.flash('error', errors.join(' '));
     return res.redirect('/admin/user/tambah');
   }
   try {
-    await User.create({ nama, username, role, password: await bcrypt.hash(password, 10) });
+    const data = { nama, username, role, password: await bcrypt.hash(password, 10) };
+    if (role === 'dokter') Object.assign(data, { jenisKelamin: jenisKelamin || null, tanggalLahir: tanggalLahir || null });
+    await User.create(data);
     req.flash('success', 'Akun berhasil ditambahkan.');
     res.redirect('/admin/user');
   } catch (err) {
@@ -102,8 +104,11 @@ exports.update = async (req, res) => {
     const username = (req.body.username || '').trim();
     const pasien = user.role === 'pasien';
     const { password, jenisKelamin, tanggalLahir } = req.body;
+    // Admin hanya dapat mengubah role akun staf lain.
+    const role = !pasien && user.id !== req.session.user.id && ROLE_STAF.includes(req.body.role) ? req.body.role : user.role;
 
     const errors = pasien ? validasiDiriPasien({ nama, jenisKelamin, tanggalLahir }) : nama ? [] : ['Nama wajib diisi.'];
+    if (role === 'dokter') errors.push(...validasiDemografi({ jenisKelamin, tanggalLahir }));
     if (!username) errors.push('Username wajib diisi.');
     else errors.push(...validasiUsername(username, user.kodePasien));
     if (errors.length) {
@@ -111,23 +116,20 @@ exports.update = async (req, res) => {
       return res.redirect(kembali);
     }
 
-    const data = { nama, username, role: user.role };
-    if (pasien) {
-      // Kata sandi pasien tidak diisi manual; gunakan tombol reset kata sandi
-      Object.assign(data, { jenisKelamin, tanggalLahir });
-      await user.update(data);
-    } else {
-      // Admin tidak bisa mengubah role dirinya sendiri
-      if (user.id !== req.session.user.id && ROLE_STAF.includes(req.body.role)) data.role = req.body.role;
-      if (password) {
-        if (password.length < 6) {
-          req.flash('error', 'Password minimal 6 karakter.');
-          return res.redirect(kembali);
-        }
-        data.password = await bcrypt.hash(password, 10);
-      }
-      await user.update(data);
+    const data = { nama, username, role };
+    if (pasien || role === 'dokter') {
+      if (jenisKelamin !== undefined) data.jenisKelamin = jenisKelamin || null;
+      if (tanggalLahir !== undefined) data.tanggalLahir = tanggalLahir || null;
     }
+    // Kata sandi pasien dikelola melalui tombol reset.
+    if (!pasien && password) {
+      if (password.length < 6) {
+        req.flash('error', 'Password minimal 6 karakter.');
+        return res.redirect(kembali);
+      }
+      data.password = await bcrypt.hash(password, 10);
+    }
+    await user.update(data);
     req.flash('success', 'Akun berhasil diperbarui.');
     res.redirect('/admin/user');
   } catch (err) {

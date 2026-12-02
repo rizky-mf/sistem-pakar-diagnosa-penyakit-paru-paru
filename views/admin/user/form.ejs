@@ -2,6 +2,7 @@
 <%
   const isEdit = !!item.id;
   const pasien = item.role === 'pasien';
+  const tampilkanDemografi = pasien || item.role === 'dokter';
   const tglInput = item.tanggalLahir ? String(item.tanggalLahir).slice(0, 10) : '';
 %>
 
@@ -28,7 +29,7 @@
                 <select class="form-select" id="role" name="role" data-role-switch>
                   <option value="dokter" <%= item.role === 'dokter' ? 'selected' : '' %>>Dokter (pakar)</option>
                   <option value="admin" <%= item.role === 'admin' ? 'selected' : '' %>>Admin</option>
-                  <% if (!isEdit) { %><option value="pasien">Pasien</option><% } %>
+                  <% if (!isEdit) { %><option value="pasien" <%= pasien ? 'selected' : '' %>>Pasien</option><% } %>
                 </select>
               <% } %>
             </div>
@@ -47,40 +48,39 @@
               <input class="form-control" id="nama" name="nama" value="<%= item.nama || '' %>" required>
             </div>
 
-            <%# Isian khusus pasien %>
-            <div class="col-md-6" data-untuk-role="pasien" <%= pasien ? '' : 'hidden' %>>
+            <div class="col-md-6" data-untuk-role="pasien dokter" <%= tampilkanDemografi ? '' : 'hidden' %>>
               <label class="form-label" for="tanggalLahir">Tanggal lahir</label>
-              <input class="form-control" id="tanggalLahir" name="tanggalLahir" type="date" value="<%= tglInput %>" required <%= pasien ? '' : 'disabled' %>>
+              <input class="form-control" id="tanggalLahir" name="tanggalLahir" type="date" value="<%= tglInput %>" data-wajib-untuk-role="pasien" <%= pasien ? 'required' : '' %> <%= tampilkanDemografi ? '' : 'disabled' %>>
             </div>
-            <div class="col-md-6" data-untuk-role="pasien" <%= pasien ? '' : 'hidden' %>>
+            <div class="col-md-6" data-untuk-role="pasien dokter" <%= tampilkanDemografi ? '' : 'hidden' %>>
               <label class="form-label" for="jenisKelamin">Jenis kelamin</label>
-              <select class="form-select" id="jenisKelamin" name="jenisKelamin" required <%= pasien ? '' : 'disabled' %>>
-                <option value="" disabled <%= item.jenisKelamin ? '' : 'selected' %>>Pilih</option>
+              <select class="form-select" id="jenisKelamin" name="jenisKelamin" data-wajib-untuk-role="pasien" <%= pasien ? 'required' : '' %> <%= tampilkanDemografi ? '' : 'disabled' %>>
+                <option value="" <%= item.jenisKelamin ? '' : 'selected' %>>Pilih</option>
                 <option value="L" <%= item.jenisKelamin === 'L' ? 'selected' : '' %>>Laki-laki</option>
                 <option value="P" <%= item.jenisKelamin === 'P' ? 'selected' : '' %>>Perempuan</option>
               </select>
             </div>
 
             <%# Username: staf selalu; pasien hanya saat edit (saat dibuat, username = ID pasien) %>
-            <div class="col-md-6" <%- isEdit ? '' : 'data-untuk-role="admin dokter"' %>>
+            <div class="col-md-6" <%- isEdit ? '' : 'data-untuk-role="admin dokter"' %> <%= !isEdit && pasien ? 'hidden' : '' %>>
               <label class="form-label" for="username">Username</label>
               <div class="input-icon">
                 <i class="bi bi-at"></i>
-                <input class="form-control" id="username" name="username" value="<%= item.username || '' %>" required>
+                <input class="form-control" id="username" name="username" value="<%= item.username || '' %>" required <%= !isEdit && pasien ? 'disabled' : '' %>>
               </div>
               <% if (pasien) { %><div class="form-hint">Pasien juga dapat login dengan ID pasien.</div><% } %>
             </div>
 
-            <% if (!pasien) { %>
-              <div class="col-md-6" data-untuk-role="admin dokter">
+            <% if (!isEdit || !pasien) { %>
+              <div class="col-md-6" data-untuk-role="admin dokter" <%= pasien ? 'hidden' : '' %>>
                 <label class="form-label" for="password">Password</label>
-                <input class="form-control" id="password" name="password" type="password" minlength="6" autocomplete="new-password" <%= isEdit ? '' : 'required' %>>
+                <input class="form-control" id="password" name="password" type="password" minlength="6" autocomplete="new-password" <%= isEdit ? '' : 'required' %> <%= pasien ? 'disabled' : '' %>>
                 <div class="form-hint"><%= isEdit ? 'Kosongkan jika tidak ingin mengganti password.' : 'Minimal 6 karakter.' %></div>
               </div>
             <% } %>
 
             <% if (!isEdit) { %>
-              <div class="col-12" data-untuk-role="pasien" hidden>
+              <div class="col-12" data-untuk-role="pasien" <%= pasien ? '' : 'hidden' %>>
                 <div class="alert alert-info small mb-0 d-flex gap-2">
                   <i class="bi bi-info-circle"></i>
                   <div><strong>ID pasien</strong> (misalnya PSN20260001) dibuat otomatis dan menjadi username. <strong>Kata sandi awal</strong> dibuat acak dan ditampilkan sekali setelah disimpan, lalu wajib diganti pasien saat login pertama.</div>

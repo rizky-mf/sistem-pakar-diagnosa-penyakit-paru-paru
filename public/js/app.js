@@ -31,6 +31,24 @@
     if (temaSebelumCetak) root.setAttribute('data-bs-theme', temaSebelumCetak);
   });
 
+  // ---------- Isian sesuai role: <select data-role-switch> + <div data-untuk-role="pasien"> ----------
+  // Bagian yang tidak sesuai disembunyikan dan isiannya dinonaktifkan agar tidak ikut dikirim/divalidasi
+  document.querySelectorAll('[data-role-switch]').forEach((select) => {
+    const form = select.closest('form');
+    const terapkan = () => {
+      form.querySelectorAll('[data-untuk-role]').forEach((el) => {
+        const tampil = el.dataset.untukRole.split(' ').includes(select.value);
+        el.hidden = !tampil;
+        el.querySelectorAll('input, select, textarea').forEach((f) => {
+          f.disabled = !tampil;
+          if (f.dataset.wajibUntukRole) f.required = f.dataset.wajibUntukRole === select.value;
+        });
+      });
+    };
+    select.addEventListener('change', terapkan);
+    terapkan();
+  });
+
   // ---------- Notifikasi (flash message) ----------
   document.querySelectorAll('.toast').forEach((el) => bootstrap.Toast.getOrCreateInstance(el, { delay: 4500 }).show());
 
@@ -124,21 +142,6 @@
   document.addEventListener('click', (e) => {
     const hapus = e.target.closest('[data-hapus-baris]');
     if (hapus) hapus.closest('[data-baris]').remove();
-  });
-
-  // ---------- Isian sesuai role: <select data-role-switch> + <div data-untuk-role="pasien"> ----------
-  // Bagian yang tidak sesuai disembunyikan dan isiannya dinonaktifkan agar tidak ikut dikirim/divalidasi
-  document.querySelectorAll('[data-role-switch]').forEach((select) => {
-    const form = select.closest('form');
-    const terapkan = () => {
-      form.querySelectorAll('[data-untuk-role]').forEach((el) => {
-        const tampil = el.dataset.untukRole.split(' ').includes(select.value);
-        el.hidden = !tampil;
-        el.querySelectorAll('input, select, textarea').forEach((f) => (f.disabled = !tampil));
-      });
-    };
-    select.addEventListener('change', terapkan);
-    terapkan();
   });
 
   // ---------- Salin teks: <button data-copy="#input"> ----------

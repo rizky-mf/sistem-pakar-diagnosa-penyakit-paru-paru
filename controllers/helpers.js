@@ -68,9 +68,19 @@ function dataHasil(riwayat) {
 function validasiDiriPasien({ nama, jenisKelamin, tanggalLahir }) {
   const errors = [];
   if (!nama) errors.push('Nama wajib diisi.');
-  if (!['L', 'P'].includes(jenisKelamin)) errors.push('Jenis kelamin wajib dipilih.');
-  const lahir = new Date(tanggalLahir);
-  if (!tanggalLahir || isNaN(lahir) || lahir > new Date()) errors.push('Tanggal lahir tidak valid.');
+  return [...errors, ...validasiDemografi({ jenisKelamin, tanggalLahir }, true)];
+}
+
+function validasiDemografi({ jenisKelamin, tanggalLahir }, wajib = false) {
+  const errors = [];
+  if ((wajib || jenisKelamin) && !['L', 'P'].includes(jenisKelamin)) errors.push('Jenis kelamin wajib dipilih.');
+  if (wajib || tanggalLahir) {
+    const lahir = new Date(tanggalLahir);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggalLahir) || isNaN(lahir) ||
+        lahir.toISOString().slice(0, 10) !== tanggalLahir || lahir > new Date()) {
+      errors.push('Tanggal lahir tidak valid.');
+    }
+  }
   return errors;
 }
 
@@ -129,6 +139,7 @@ module.exports = {
   muatRules,
   dataHasil,
   validasiDiriPasien,
+  validasiDemografi,
   validasiUsername,
   validasiDataPasien,
   distribusiDiagnosa,

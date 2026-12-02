@@ -40,16 +40,16 @@
             <label class="form-label" for="nama">Nama Lengkap</label>
             <input class="form-control" id="nama" name="nama" value="<%= old.nama || '' %>" autocomplete="name" required>
           </div>
-          <% if (dataPasien) { %>
+          <% if (tampilkanDemografi) { %>
           <div class="row g-3">
             <div class="col-sm-6">
               <label class="form-label" for="tanggalLahir">Tanggal Lahir</label>
-              <input class="form-control" id="tanggalLahir" name="tanggalLahir" type="date" value="<%= old.tanggalLahir || '' %>" required>
+              <input class="form-control" id="tanggalLahir" name="tanggalLahir" type="date" value="<%= old.tanggalLahir || '' %>" <%= dataPasien ? 'required' : '' %>>
             </div>
             <div class="col-sm-6">
               <label class="form-label" for="jenisKelamin">Jenis Kelamin</label>
-              <select class="form-select" id="jenisKelamin" name="jenisKelamin" required>
-                <option value="" disabled <%= old.jenisKelamin ? '' : 'selected' %>>Pilih</option>
+              <select class="form-select" id="jenisKelamin" name="jenisKelamin" <%= dataPasien ? 'required' : '' %>>
+                <option value="" <%= old.jenisKelamin ? '' : 'selected' %>>Pilih</option>
                 <option value="L" <%= old.jenisKelamin === 'L' ? 'selected' : '' %>>Laki-laki</option>
                 <option value="P" <%= old.jenisKelamin === 'P' ? 'selected' : '' %>>Perempuan</option>
               </select>

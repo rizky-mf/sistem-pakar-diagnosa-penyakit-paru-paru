@@ -39,9 +39,9 @@ const User = sequelize.define('user', {
   username: { type: DataTypes.STRING(50), allowNull: false, unique: true },
   password: { type: DataTypes.STRING(255), allowNull: false },
   role: { type: DataTypes.ENUM('admin', 'dokter', 'pasien'), allowNull: false, defaultValue: 'pasien' },
-  // Khusus pasien
   // ID pasien otomatis (PSN + tahun + nomor urut, misalnya PSN20260001), bisa dipakai untuk login; tidak dapat diubah
   kodePasien: { type: DataTypes.STRING(20), allowNull: true, unique: true },
+  // Data diri pasien dan dokter
   jenisKelamin: { type: DataTypes.ENUM('L', 'P'), allowNull: true },
   tanggalLahir: { type: DataTypes.DATEONLY, allowNull: true },
   // True untuk akun yang kata sandinya dibuat/di-reset admin: wajib diganti saat login berikutnya

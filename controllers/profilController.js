@@ -1,17 +1,17 @@
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
 const { User } = require('../models');
-const { validasiDataPasien, validasiUsername } = require('./helpers');
+const { validasiDataPasien, validasiDemografi, validasiUsername } = require('./helpers');
 const { berandaRole } = require('../middleware/auth');
 
-// Pasien mengisi data diri lengkap; dokter dan admin cukup nama dan username
 function render(req, res, akun, old, errors = [], status = 200) {
   const role = req.session.user.role;
   res.status(status).render('profil', {
     title: 'Profil Saya',
     old,
     errors,
-    dataPasien: role === 'pasien',
+    dataPasien: akun.role === 'pasien',
+    tampilkanDemografi: akun.role === 'pasien' || akun.role === 'dokter',
     kodePasien: akun.kodePasien,
     wajibGanti: akun.wajibGantiPassword,
     kembali: berandaRole(role),
@@ -32,7 +32,6 @@ exports.form = async (req, res, next) => {
   }
 };
 
-// Data diri wajib; kata sandi hanya diganti bila kolom kata sandi baru diisi
 exports.update = async (req, res, next) => {
   try {
     const akun = await User.findByPk(req.session.user.id);
@@ -49,6 +48,7 @@ exports.update = async (req, res, next) => {
       errors = [];
       if (!nama) errors.push('Nama wajib diisi.');
       errors.push(...validasiUsername(username));
+      if (akun.role === 'dokter') errors.push(...validasiDemografi({ jenisKelamin, tanggalLahir }));
     }
     if (akun.wajibGantiPassword && !passwordBaru) errors.push('Kata sandi baru wajib diisi untuk mengganti kata sandi awal.');
     if (passwordBaru) {
@@ -66,7 +66,11 @@ exports.update = async (req, res, next) => {
     }
     if (errors.length) return render(req, res, akun, old, errors, 422);
 
-    const perubahan = pasien ? { nama, username, jenisKelamin, tanggalLahir } : { nama, username };
+    const perubahan = { nama, username };
+    if (pasien || akun.role === 'dokter') {
+      if (jenisKelamin !== undefined) perubahan.jenisKelamin = jenisKelamin || null;
+      if (tanggalLahir !== undefined) perubahan.tanggalLahir = tanggalLahir || null;
+    }
     if (passwordBaru) {
       perubahan.password = await bcrypt.hash(passwordBaru, 10);
       perubahan.wajibGantiPassword = false;
